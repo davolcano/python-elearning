@@ -1,0 +1,168 @@
+{% extends 'courses/base.html' %}
+
+{% block title %}{{ lesson.title }} - Python E-Learning{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'course_detail' lesson.course.id %}">{{ lesson.course.title }}</a></li>
+        <li class="breadcrumb-item active">{{ lesson.title }}</li>
+    </ol>
+</nav>
+
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <h2>{{ lesson.title }}</h2>
+        {% if progress.completed %}
+            <span class="badge bg-success"><i class="bi bi-check-circle-fill"></i> Completed</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Lesson Content -->
+        <div class="card mb-4">
+            <div class="card-body lesson-content">
+                {{ lesson.content|safe }}
+            </div>
+        </div>
+
+        <!-- Exercises -->
+        {% if exercises %}
+            <h3 class="mb-3"><i class="bi bi-code-square"></i> Exercises</h3>
+            {% for exercise in exercises %}
+                <div class="card mb-4 exercise-card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">
+                            Exercise {{ forloop.counter }}: {{ exercise.title }}
+                            {% if exercise.id in submissions %}
+                                {% if submissions|get_item:exercise.id %}
+                                    {% if submissions|get_item:exercise.id.is_correct %}
+                                        <span class="badge bg-success float-end">
+                                            <i class="bi bi-check-circle-fill"></i> Solved
+                                        </span>
+                                    {% endif %}
+                                {% endif %}
+                            {% endif %}
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p>{{ exercise.description }}</p>
+                        <p class="text-muted"><small><i class="bi bi-star-fill"></i> Points: {{ exercise.points }}</small></p>
+                        
+                        <!-- Code Editor -->
+                        <form class="exercise-form" data-exercise-id="{{ exercise.id }}">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label"><strong>Your Code:</strong></label>
+                                <textarea class="form-control code-editor" rows="12" name="code" required>{{ exercise.starter_code }}</textarea>
+                            </div>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-play-fill"></i> Run Code
+                            </button>
+                        </form>
+                        
+                        <!-- Output Area -->
+                        <div class="output-area mt-3" id="output-{{ exercise.id }}" style="display: none;">
+                            <h6>Output:</h6>
+                            <pre class="bg-dark text-white p-3 rounded"></pre>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Mark as Complete Button -->
+        {% if not progress.completed %}
+            <form method="post" action="{% url 'mark_lesson_complete' lesson.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-check-circle"></i> Mark Lesson as Complete
+                </button>
+            </form>
+        {% endif %}
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-info-circle"></i> Lesson Info</h5>
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <strong>Course:</strong> {{ lesson.course.title }}
+                    </li>
+                    <li class="mb-2">
+                        <strong>Exercises:</strong> {{ exercises.count }}
+                    </li>
+                    <li class="mb-2">
+                        <strong>Status:</strong>
+                        {% if progress.completed %}
+                            <span class="badge bg-success">Completed</span>
+                        {% else %}
+                            <span class="badge bg-warning">In Progress</span>
+                        {% endif %}
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle exercise form submissions
+    document.querySelectorAll('.exercise-form').forEach(form => {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const exerciseId = this.dataset.exerciseId;
+            const code = this.querySelector('textarea[name="code"]').value;
+            const csrfToken = this.querySelector('input[name="csrfmiddlewaretoken"]').value;
+            const outputArea = document.querySelector(`#output-${exerciseId}`);
+            const outputPre = outputArea.querySelector('pre');
+            
+            try {
+                const response = await fetch(`/exercise/${exerciseId}/submit/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: `code=${encodeURIComponent(code)}`
+                });
+                
+                const data = await response.json();
+                
+                // Show output
+                outputArea.style.display = 'block';
+                
+                if (data.is_correct) {
+                    outputPre.className = 'bg-success text-white p-3 rounded';
+                    outputPre.textContent = '✓ Correct!\\n\\n' + data.output;
+                    
+                    // Show success message
+                    alert('Congratulations! Your solution is correct!');
+                    location.reload();
+                } else if (data.error) {
+                    outputPre.className = 'bg-danger text-white p-3 rounded';
+                    outputPre.textContent = '✗ Error:\\n' + data.error;
+                } else {
+                    outputPre.className = 'bg-warning text-dark p-3 rounded';
+                    outputPre.textContent = '○ Output:\\n' + data.output + '\\n\\nNot quite right. Try again!';
+                }
+            } catch (error) {
+                outputArea.style.display = 'block';
+                outputPre.className = 'bg-danger text-white p-3 rounded';
+                outputPre.textContent = 'Error submitting code: ' + error.message;
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

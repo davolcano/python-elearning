@@ -1,0 +1,88 @@
+{% extends 'courses/base.html' %}
+
+{% block title %}Home - Python E-Learning{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="row mb-5">
+    <div class="col-lg-12">
+        <div class="p-5 bg-primary text-white rounded-3">
+            <h1 class="display-4"><i class="bi bi-code-slash"></i> Learn Python Programming</h1>
+            <p class="lead">Master Python with interactive lessons and hands-on exercises. Perfect for beginners and those looking to advance their skills.</p>
+            {% if not user.is_authenticated %}
+                <a href="{% url 'register' %}" class="btn btn-light btn-lg">Get Started</a>
+                <a href="{% url 'login' %}" class="btn btn-outline-light btn-lg ms-2">Login</a>
+            {% else %}
+                <a href="{% url 'dashboard' %}" class="btn btn-light btn-lg">Go to Dashboard</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Courses Section -->
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <h2 class="mb-4">
+            <i class="bi bi-mortarboard-fill"></i> Available Courses
+        </h2>
+    </div>
+</div>
+
+{% if courses %}
+    <div class="row">
+        {% for course in courses %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ course.title }}</h5>
+                        <p class="card-text">{{ course.description|truncatewords:20 }}</p>
+                        <span class="badge bg-{{ course.difficulty|yesno:'success,warning,danger' }}">
+                            {{ course.get_difficulty_display }}
+                        </span>
+                        <span class="badge bg-secondary">
+                            <i class="bi bi-book"></i> {{ course.lessons.count }} Lessons
+                        </span>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        {% if user.is_authenticated %}
+                            <a href="{% url 'course_detail' course.id %}" class="btn btn-primary">
+                                Start Learning <i class="bi bi-arrow-right"></i>
+                            </a>
+                        {% else %}
+                            <a href="{% url 'login' %}" class="btn btn-primary">
+                                Login to Start <i class="bi bi-arrow-right"></i>
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> No courses available yet. Check back soon!
+    </div>
+{% endif %}
+
+<!-- Features Section -->
+<div class="row mt-5 pt-5 border-top">
+    <div class="col-lg-12 mb-4">
+        <h2 class="text-center">Why Learn with Us?</h2>
+    </div>
+    <div class="col-md-4 text-center mb-4">
+        <i class="bi bi-laptop display-4 text-primary"></i>
+        <h4 class="mt-3">Interactive Coding</h4>
+        <p>Practice Python with our built-in code editor and instant feedback.</p>
+    </div>
+    <div class="col-md-4 text-center mb-4">
+        <i class="bi bi-graph-up display-4 text-primary"></i>
+        <h4 class="mt-3">Track Progress</h4>
+        <p>Monitor your learning journey with detailed progress tracking.</p>
+    </div>
+    <div class="col-md-4 text-center mb-4">
+        <i class="bi bi-award display-4 text-primary"></i>
+        <h4 class="mt-3">Earn Points</h4>
+        <p>Complete exercises and earn points as you master Python.</p>
+    </div>
+</div>
+{% endblock %}

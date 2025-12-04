@@ -1,0 +1,15 @@
+{% extends 'courses/base.html' %}
+
+{% block title %}{{ exercise.title }} - Python E-Learning{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <h2>{{ exercise.title }}</h2>
+        <p>{{ exercise.description }}</p>
+        <a href="{% url 'lesson_detail' exercise.lesson.id %}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Lesson
+        </a>
+    </div>
+</div>
+{% endblock %}
